@@ -200,131 +200,136 @@ export default function AdminLicencasTvPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-6xl space-y-6">
       <p className="text-xs text-text-dim">
         Licença anual do app Synk TV pra quem usa sem código de provedor (venda avulsa).
         Provedor com código não precisa disso — ele já paga o Synk mensal pelo faturamento normal.
       </p>
 
-      <div className="bg-surface rounded-2xl border border-border p-5 space-y-4 max-w-sm">
-        <div>
-          <Label>Valor da licença anual (R$)</Label>
-          <Input value={config.valor_anual} onChange={setCampo("valor_anual")} inputMode="decimal" />
-        </div>
-
-        <div className="border-t border-border pt-4">
-          <p className="text-[11px] text-text-dim mb-3">
-            Chave PIX própria da licença — separada da chave usada em Faturamento/Comissão.
-          </p>
-          <Label>Chave PIX</Label>
-          <Input value={config.chave_pix} onChange={setCampo("chave_pix")} placeholder="e-mail, telefone, CPF/CNPJ ou aleatória" />
-        </div>
-
-        <div>
-          <Label>Nome do recebedor</Label>
-          <Input value={config.nome_recebedor} onChange={setCampo("nome_recebedor")} placeholder="ex.: SYNK SOLUCOES" />
-        </div>
-
-        <div>
-          <Label>Cidade</Label>
-          <Input value={config.cidade} onChange={setCampo("cidade")} placeholder="ex.: FORTALEZA" />
-        </div>
-
-        <button
-          onClick={salvar}
-          disabled={saving}
-          className="px-6 py-2.5 rounded-xl bg-accent text-white text-sm
-            hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50"
-        >
-          {saving ? "Salvando…" : "Salvar configuração"}
-        </button>
-      </div>
-
-      <div className="bg-surface rounded-2xl border border-border p-5 space-y-4 max-w-sm">
-        <div>
-          <h3 className="text-sm text-text font-display">Criar licença manualmente</h3>
-          <p className="text-xs text-text-dim mt-1">
-            Pra cliente que pediu ativação por fora do app (WhatsApp, etc.). Gera a chave já —
-            copie e envie pra ele digitar no app.
-          </p>
-        </div>
-
-        <div>
-          <Label>Nome do cliente</Label>
-          <Input value={criarNome} onChange={(e) => setCriarNome(e.target.value)} placeholder="Nome" />
-        </div>
-
-        <div>
-          <Label>Telefone</Label>
-          <Input value={criarTelefone} onChange={(e) => setCriarTelefone(e.target.value)} placeholder="(00) 00000-0000" />
-        </div>
-
-        <button
-          onClick={criarLicenca}
-          disabled={criando}
-          className="px-6 py-2.5 rounded-xl bg-accent text-white text-sm
-            hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50"
-        >
-          {criando ? "Criando…" : "Criar licença"}
-        </button>
-      </div>
-
-      <div className="bg-surface rounded-2xl border border-border p-5 space-y-4 max-w-sm">
-        <div>
-          <h3 className="text-sm text-text font-display">Revendedores de IPTV</h3>
-          <p className="text-xs text-text-dim mt-1">
-            Painel básico (em /revendedor) pra cada revendedor cadastrar e gerenciar as licenças
-            dos próprios clientes, sem precisar do seu acesso de admin.
-          </p>
-        </div>
-
-        <div>
-          <Label>Nome</Label>
-          <Input value={novoRevendedor.nome} onChange={(e) => setNovoRevendedor((f) => ({ ...f, nome: e.target.value }))} placeholder="Nome do revendedor" />
-        </div>
-
-        <div>
-          <Label>Usuário</Label>
-          <Input value={novoRevendedor.usuario} onChange={(e) => setNovoRevendedor((f) => ({ ...f, usuario: e.target.value }))} placeholder="usuário de acesso" />
-        </div>
-
-        <div>
-          <Label>Senha</Label>
-          <Input value={novoRevendedor.senha} onChange={(e) => setNovoRevendedor((f) => ({ ...f, senha: e.target.value }))} type="text" placeholder="senha de acesso" />
-        </div>
-
-        <button
-          onClick={criarRevendedor}
-          disabled={criandoRevendedor}
-          className="px-6 py-2.5 rounded-xl bg-accent text-white text-sm
-            hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50"
-        >
-          {criandoRevendedor ? "Criando…" : "Criar revendedor"}
-        </button>
-
-        {!loadingRevendedores && revendedores.length > 0 && (
-          <div className="border-t border-border pt-4 space-y-2">
-            {revendedores.map((r) => (
-              <div key={r.id} className="flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-text">{r.nome}</span>
-                  <span className="text-text-dim ml-2">({r.usuario})</span>
-                </div>
-                <button
-                  onClick={() => alternarStatusRevendedor(r)}
-                  disabled={salvandoRevendedorId === r.id}
-                  className={`px-2.5 py-1 rounded-full border text-[10px] uppercase tracking-wide transition-colors disabled:opacity-50 ${
-                    r.status === "ATIVO"
-                      ? "border-success/30 bg-success/10 text-success"
-                      : "border-border bg-surface-2 text-text-dim"
-                  }`}
-                >
-                  {r.status}
-                </button>
-              </div>
-            ))}
+      {/* Configuração, Revendedores e Criar licença manualmente em linha
+          (telas largas) — sobra muito mais espaço vertical pra tabela de
+          licenças solicitadas abaixo, que antes ficava espremida com scroll. */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="bg-surface rounded-2xl border border-border p-5 space-y-4">
+          <div>
+            <Label>Valor da licença anual (R$)</Label>
+            <Input value={config.valor_anual} onChange={setCampo("valor_anual")} inputMode="decimal" />
           </div>
-        )}
+
+          <div className="border-t border-border pt-4">
+            <p className="text-[11px] text-text-dim mb-3">
+              Chave PIX própria da licença — separada da chave usada em Faturamento/Comissão.
+            </p>
+            <Label>Chave PIX</Label>
+            <Input value={config.chave_pix} onChange={setCampo("chave_pix")} placeholder="e-mail, telefone, CPF/CNPJ ou aleatória" />
+          </div>
+
+          <div>
+            <Label>Nome do recebedor</Label>
+            <Input value={config.nome_recebedor} onChange={setCampo("nome_recebedor")} placeholder="ex.: SYNK SOLUCOES" />
+          </div>
+
+          <div>
+            <Label>Cidade</Label>
+            <Input value={config.cidade} onChange={setCampo("cidade")} placeholder="ex.: FORTALEZA" />
+          </div>
+
+          <button
+            onClick={salvar}
+            disabled={saving}
+            className="px-6 py-2.5 rounded-xl bg-accent text-white text-sm
+              hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50"
+          >
+            {saving ? "Salvando…" : "Salvar configuração"}
+          </button>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border p-5 space-y-4">
+          <div>
+            <h3 className="text-sm text-text font-display">Revendedores de IPTV</h3>
+            <p className="text-xs text-text-dim mt-1">
+              Painel básico (em /revendedor) pra cada revendedor cadastrar e gerenciar as licenças
+              dos próprios clientes, sem precisar do seu acesso de admin.
+            </p>
+          </div>
+
+          <div>
+            <Label>Nome</Label>
+            <Input value={novoRevendedor.nome} onChange={(e) => setNovoRevendedor((f) => ({ ...f, nome: e.target.value }))} placeholder="Nome do revendedor" />
+          </div>
+
+          <div>
+            <Label>Usuário</Label>
+            <Input value={novoRevendedor.usuario} onChange={(e) => setNovoRevendedor((f) => ({ ...f, usuario: e.target.value }))} placeholder="usuário de acesso" />
+          </div>
+
+          <div>
+            <Label>Senha</Label>
+            <Input value={novoRevendedor.senha} onChange={(e) => setNovoRevendedor((f) => ({ ...f, senha: e.target.value }))} type="text" placeholder="senha de acesso" />
+          </div>
+
+          <button
+            onClick={criarRevendedor}
+            disabled={criandoRevendedor}
+            className="px-6 py-2.5 rounded-xl bg-accent text-white text-sm
+              hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50"
+          >
+            {criandoRevendedor ? "Criando…" : "Criar revendedor"}
+          </button>
+
+          {!loadingRevendedores && revendedores.length > 0 && (
+            <div className="border-t border-border pt-4 space-y-2">
+              {revendedores.map((r) => (
+                <div key={r.id} className="flex items-center justify-between text-xs">
+                  <div>
+                    <span className="text-text">{r.nome}</span>
+                    <span className="text-text-dim ml-2">({r.usuario})</span>
+                  </div>
+                  <button
+                    onClick={() => alternarStatusRevendedor(r)}
+                    disabled={salvandoRevendedorId === r.id}
+                    className={`px-2.5 py-1 rounded-full border text-[10px] uppercase tracking-wide transition-colors disabled:opacity-50 ${
+                      r.status === "ATIVO"
+                        ? "border-success/30 bg-success/10 text-success"
+                        : "border-border bg-surface-2 text-text-dim"
+                    }`}
+                  >
+                    {r.status}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border p-5 space-y-4">
+          <div>
+            <h3 className="text-sm text-text font-display">Criar licença manualmente</h3>
+            <p className="text-xs text-text-dim mt-1">
+              Pra cliente que pediu ativação por fora do app (WhatsApp, etc.). Gera a chave já —
+              copie e envie pra ele digitar no app.
+            </p>
+          </div>
+
+          <div>
+            <Label>Nome do cliente</Label>
+            <Input value={criarNome} onChange={(e) => setCriarNome(e.target.value)} placeholder="Nome" />
+          </div>
+
+          <div>
+            <Label>Telefone</Label>
+            <Input value={criarTelefone} onChange={(e) => setCriarTelefone(e.target.value)} placeholder="(00) 00000-0000" />
+          </div>
+
+          <button
+            onClick={criarLicenca}
+            disabled={criando}
+            className="px-6 py-2.5 rounded-xl bg-accent text-white text-sm
+              hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50"
+          >
+            {criando ? "Criando…" : "Criar licença"}
+          </button>
+        </div>
       </div>
 
       <div>
