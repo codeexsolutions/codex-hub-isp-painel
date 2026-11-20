@@ -45,6 +45,19 @@ export default function AdminLicencasTvPage() {
   const [criandoRevendedor, setCriandoRevendedor] = useState(false);
   const [salvandoRevendedorId, setSalvandoRevendedorId] = useState(null);
 
+  // Links do chatbot de teste IPTV (múltiplos tipos — com/sem adultos,
+  // jogos, apps parceiros) e clientes synk-tv (cadastro estilo Netflix).
+  const [linksTeste, setLinksTeste] = useState([]);
+  const [loadingLinksTeste, setLoadingLinksTeste] = useState(true);
+  const [novoLinkTeste, setNovoLinkTeste] = useState({ rotulo: "", url: "" });
+  const [criandoLinkTeste, setCriandoLinkTeste] = useState(false);
+  const [definindoPadraoId, setDefinindoPadraoId] = useState(null);
+
+  const [contasTv, setContasTv] = useState([]);
+  const [loadingContasTv, setLoadingContasTv] = useState(true);
+  const [salvandoContaId, setSalvandoContaId] = useState(null);
+  const [edicaoIptv, setEdicaoIptv] = useState({});
+
   const load = useCallback(async () => {
     try {
       const dados = await Admin.obterConfigLicencaTv();
@@ -81,7 +94,29 @@ export default function AdminLicencasTvPage() {
     }
   }, []);
 
-  useEffect(() => { load(); loadLicencas(); loadRevendedores(); }, [load, loadLicencas, loadRevendedores]);
+  const loadLinksTeste = useCallback(async () => {
+    try {
+      setLinksTeste(await Admin.listarLinksTesteIptv());
+    } catch (err) {
+      toast(err.message || "Erro ao carregar links de teste");
+    } finally {
+      setLoadingLinksTeste(false);
+    }
+  }, []);
+
+  const loadContasTv = useCallback(async () => {
+    try {
+      setContasTv(await Admin.listarContasTv());
+    } catch (err) {
+      toast(err.message || "Erro ao carregar clientes synk-tv");
+    } finally {
+      setLoadingContasTv(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load(); loadLicencas(); loadRevendedores(); loadLinksTeste(); loadContasTv();
+  }, [load, loadLicencas, loadRevendedores, loadLinksTeste, loadContasTv]);
 
   const criarRevendedor = async () => {
     if (!novoRevendedor.nome.trim() || !novoRevendedor.usuario.trim() || !novoRevendedor.senha.trim()) {
@@ -192,6 +227,67 @@ export default function AdminLicencasTvPage() {
       toast(err.message || "Erro ao cancelar");
     } finally {
       setSalvandoId(null);
+    }
+  };
+
+  const criarLinkTeste = async () => {
+    if (!novoLinkTeste.rotulo.trim() || !novoLinkTeste.url.trim()) {
+      toast("Informe rótulo e URL");
+      return;
+    }
+    setCriandoLinkTeste(true);
+    try {
+      await Admin.criarLinkTesteIptv(novoLinkTeste.rotulo.trim(), novoLinkTeste.url.trim());
+      setNovoLinkTeste({ rotulo: "", url: "" });
+      await loadLinksTeste();
+      toast("Link de teste adicionado");
+    } catch (err) {
+      toast(err.message || "Erro ao adicionar link");
+    } finally {
+      setCriandoLinkTeste(false);
+    }
+  };
+
+  const definirPadrao = async (link) => {
+    setDefinindoPadraoId(link.id);
+    try {
+      await Admin.definirLinkTestePadrao(link.id);
+      await loadLinksTeste();
+    } catch (err) {
+      toast(err.message || "Erro ao definir padrão");
+    } finally {
+      setDefinindoPadraoId(null);
+    }
+  };
+
+  const definirStatusConta = async (conta, status) => {
+    setSalvandoContaId(conta.id);
+    try {
+      await Admin.definirStatusContaTv(conta.id, status);
+      await loadContasTv();
+    } catch (err) {
+      toast(err.message || "Erro ao atualizar status");
+    } finally {
+      setSalvandoContaId(null);
+    }
+  };
+
+  const salvarIptvConta = async (conta) => {
+    const dados = edicaoIptv[conta.id] ?? {
+      usuario: conta.iptv_usuario || "",
+      senha: conta.iptv_senha || "",
+      dns: conta.iptv_dns || "",
+    };
+    setSalvandoContaId(conta.id);
+    try {
+      await Admin.definirIptvContaTv(conta.id, dados);
+      setEdicaoIptv((m) => { const n = { ...m }; delete n[conta.id]; return n; });
+      await loadContasTv();
+      toast("Credenciais IPTV atualizadas");
+    } catch (err) {
+      toast(err.message || "Erro ao salvar credenciais");
+    } finally {
+      setSalvandoContaId(null);
     }
   };
 
@@ -332,6 +428,72 @@ export default function AdminLicencasTvPage() {
         </div>
       </div>
 
+      {/* Links do bot de teste IPTV — existe mais de um tipo (com/sem
+          adultos, jogos, apps parceiros); o marcado "Em uso" é o que o
+          cadastro novo do synk-tv usa pra gerar o teste automaticamente. */}
+      <div className="bg-surface rounded-2xl border border-border p-5 space-y-4">
+        <div>
+          <h3 className="text-sm text-text font-display">Links de teste IPTV</h3>
+          <p className="text-xs text-text-dim mt-1">
+            Cole aqui os links do bot (cada "tipo" listado na tela de configuração dele —
+            ex.: com/sem adultos, jogos, apps parceiros). O marcado "Em uso" é o usado
+            automaticamente quando um cliente cria conta no synk-tv.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3 items-end">
+          <div className="flex-1 min-w-[160px]">
+            <Label>Rótulo</Label>
+            <Input
+              value={novoLinkTeste.rotulo}
+              onChange={(e) => setNovoLinkTeste((f) => ({ ...f, rotulo: e.target.value }))}
+              placeholder="ex.: TESTE PREMIUM — S/ADULTOS | 3H"
+            />
+          </div>
+          <div className="flex-[2] min-w-[240px]">
+            <Label>URL</Label>
+            <Input
+              value={novoLinkTeste.url}
+              onChange={(e) => setNovoLinkTeste((f) => ({ ...f, url: e.target.value }))}
+              placeholder="https://dashdeyler.webacess.xyz/api/chatbot/..."
+              className="text-xs"
+            />
+          </div>
+          <button
+            onClick={criarLinkTeste}
+            disabled={criandoLinkTeste}
+            className="px-6 py-2.5 rounded-xl bg-accent text-white text-sm
+              hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50 whitespace-nowrap"
+          >
+            {criandoLinkTeste ? "Adicionando…" : "Adicionar"}
+          </button>
+        </div>
+
+        {!loadingLinksTeste && linksTeste.length > 0 && (
+          <div className="border-t border-border pt-4 space-y-2">
+            {linksTeste.map((link) => (
+              <div key={link.id} className="flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0">
+                  <span className="text-text">{link.rotulo}</span>
+                  <span className="text-text-dim ml-2 font-mono text-[10px] truncate">{link.url}</span>
+                </div>
+                <button
+                  onClick={() => definirPadrao(link)}
+                  disabled={definindoPadraoId === link.id || link.padrao}
+                  className={`px-2.5 py-1 rounded-full border text-[10px] uppercase tracking-wide transition-colors disabled:opacity-50 whitespace-nowrap ${
+                    link.padrao
+                      ? "border-success/30 bg-success/10 text-success"
+                      : "border-border bg-surface-2 text-text-dim hover:bg-surface"
+                  }`}
+                >
+                  {link.padrao ? "Em uso" : "Usar este"}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div>
         <p className="text-xs text-text-dim mb-2 font-medium">Licenças solicitadas</p>
         {loadingLicencas ? (
@@ -409,6 +571,108 @@ export default function AdminLicencasTvPage() {
                             </button>
                           </div>
                         )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Clientes synk-tv — cadastro estilo Netflix (nome/email/senha), com
+          teste IPTV automático no cadastro. Status de pagamento é manual
+          por enquanto (o fornecedor do teste não avisa quando o cliente
+          paga a lista) — o admin acompanha aqui e atualiza quando confirmar. */}
+      <div>
+        <p className="text-xs text-text-dim mb-2 font-medium">Clientes Synk TV</p>
+        {loadingContasTv ? (
+          <div className="text-sm text-text-dim text-center py-8">Carregando…</div>
+        ) : !contasTv.length ? (
+          <div className="text-center py-12">
+            <Tv size={32} className="mx-auto text-text-dim mb-3 opacity-40" />
+            <p className="text-sm text-text-dim">Nenhum cliente cadastrado ainda.</p>
+          </div>
+        ) : (
+          <div className="bg-surface rounded-2xl border border-border overflow-hidden overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-text-dim uppercase tracking-wide">
+                  <th className="px-4 py-3 font-normal">Nome</th>
+                  <th className="px-4 py-3 font-normal">Email</th>
+                  <th className="px-4 py-3 font-normal">Credenciais IPTV (teste)</th>
+                  <th className="px-4 py-3 font-normal">Vencimento teste</th>
+                  <th className="px-4 py-3 font-normal">Link de pagamento</th>
+                  <th className="px-4 py-3 font-normal">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {contasTv.map((conta) => {
+                  const salvando = salvandoContaId === conta.id;
+                  const edicao = edicaoIptv[conta.id];
+                  const editando = edicao !== undefined;
+                  const valores = edicao ?? { usuario: conta.iptv_usuario || "", senha: conta.iptv_senha || "", dns: conta.iptv_dns || "" };
+                  return (
+                    <tr key={conta.id} className="border-b border-border last:border-0 hover:bg-surface-2/50 transition-colors align-top">
+                      <td className="px-4 py-3 text-text">{conta.nome}</td>
+                      <td className="px-4 py-3 text-text-sub">{conta.email}</td>
+                      <td className="px-4 py-3">
+                        {editando ? (
+                          <div className="flex flex-col gap-1 min-w-[200px]">
+                            <Input className="text-xs" value={valores.usuario} placeholder="usuário"
+                              onChange={(e) => setEdicaoIptv((m) => ({ ...m, [conta.id]: { ...valores, usuario: e.target.value } }))} />
+                            <Input className="text-xs" value={valores.senha} placeholder="senha"
+                              onChange={(e) => setEdicaoIptv((m) => ({ ...m, [conta.id]: { ...valores, senha: e.target.value } }))} />
+                            <Input className="text-xs" value={valores.dns} placeholder="dns"
+                              onChange={(e) => setEdicaoIptv((m) => ({ ...m, [conta.id]: { ...valores, dns: e.target.value } }))} />
+                            <div className="flex gap-2 mt-1">
+                              <button onClick={() => salvarIptvConta(conta)} disabled={salvando}
+                                className="text-[11px] px-2.5 py-1 rounded-lg bg-accent/10 text-accent border border-accent/30 hover:bg-accent/20 transition-colors disabled:opacity-50">
+                                {salvando ? "..." : "Salvar"}
+                              </button>
+                              <button onClick={() => setEdicaoIptv((m) => { const n = { ...m }; delete n[conta.id]; return n; })}
+                                className="text-[11px] px-2.5 py-1 rounded-lg bg-surface-2 text-text-dim border border-border">
+                                Cancelar
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-text-sub font-mono text-[11px] leading-5">
+                            <div>{conta.iptv_usuario} / {conta.iptv_senha}</div>
+                            <div className="truncate max-w-[220px]">{conta.iptv_dns}</div>
+                            <button onClick={() => setEdicaoIptv((m) => ({ ...m, [conta.id]: valores }))}
+                              className="mt-1 text-[10px] text-accent hover:underline font-sans">
+                              Editar credenciais
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-text-sub text-xs">{conta.iptv_vencimento ? dataBR(conta.iptv_vencimento) : "-"}</td>
+                      <td className="px-4 py-3">
+                        {conta.link_pagamento ? (
+                          <a href={conta.link_pagamento} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline break-all">
+                            abrir link
+                          </a>
+                        ) : (
+                          <span className="text-text-dim text-xs">-</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {["pendente", "pago", "expirado"].map((s) => (
+                            <button
+                              key={s}
+                              onClick={() => definirStatusConta(conta, s)}
+                              disabled={salvando || conta.status_pagamento === s}
+                              className={`text-[10px] px-2 py-0.5 rounded-full border uppercase tracking-wide transition-colors disabled:opacity-100 ${
+                                conta.status_pagamento === s ? COR_STATUS[s === "pago" ? "ativa" : s === "expirado" ? "vencida" : "pendente"] : "border-border bg-surface-2 text-text-dim hover:bg-surface"
+                              }`}
+                            >
+                              {s}
+                            </button>
+                          ))}
+                        </div>
                       </td>
                     </tr>
                   );

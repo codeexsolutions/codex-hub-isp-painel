@@ -756,6 +756,43 @@ export const Admin = {
     const json = await this._request(`/painel/admin/revendedores/${id}/status`, { method: "PATCH", body: JSON.stringify({ ativo }) });
     return extrairData(json);
   },
+  // Clientes synk-tv — cadastro estilo Netflix (nome/email/senha) com teste
+  // IPTV automático no momento do cadastro.
+  async listarContasTv() {
+    const json = await this._request("/painel/admin/synk-tv-clientes");
+    return extrairData(json) || [];
+  },
+  async definirStatusContaTv(id, status) {
+    const json = await this._request(`/painel/admin/synk-tv-clientes/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+    return extrairData(json);
+  },
+  async definirIptvContaTv(id, dados) {
+    const json = await this._request(`/painel/admin/synk-tv-clientes/${id}/iptv`, { method: "PATCH", body: JSON.stringify(dados) });
+    return extrairData(json);
+  },
+  async contarContasTvNaoLidas() {
+    const json = await this._request("/painel/admin/synk-tv-clientes/nao-lidos/contar");
+    return extrairData(json)?.total || 0;
+  },
+  async marcarContaTvLida(id) {
+    const json = await this._request(`/painel/admin/synk-tv-clientes/${id}/marcar-lido`, { method: "PATCH" });
+    return extrairData(json);
+  },
+  // Links do chatbot de teste IPTV — existe mais de um tipo (com/sem
+  // adultos, jogos, apps parceiros); o marcado "padrão" é o usado no
+  // cadastro novo do synk-tv.
+  async listarLinksTesteIptv() {
+    const json = await this._request("/painel/admin/links-teste-iptv");
+    return extrairData(json) || [];
+  },
+  async criarLinkTesteIptv(rotulo, url) {
+    const json = await this._request("/painel/admin/links-teste-iptv", { method: "POST", body: JSON.stringify({ rotulo, url }) });
+    return extrairData(json);
+  },
+  async definirLinkTestePadrao(id) {
+    const json = await this._request(`/painel/admin/links-teste-iptv/${id}/padrao`, { method: "PATCH" });
+    return extrairData(json);
+  },
   async listarPlanos() {
     const json = await this._request("/painel/admin/planos");
     return extrairData(json) || [];
@@ -771,6 +808,28 @@ export const Admin = {
   async definirStatusPlano(id, ativo) {
     const json = await this._request(`/painel/admin/planos/${id}/status`, { method: "PATCH", body: JSON.stringify({ ativo }) });
     return extrairData(json);
+  },
+};
+
+// Adapta a lista de clientes synk-tv pro formato genérico que o
+// NotificationBell espera (id/titulo/corpo/criadoEm/lida) — reaproveita
+// Admin.listarContasTv em vez de um endpoint de notificação dedicado.
+export const NotificacoesSynkTv = {
+  async contarNaoLidas() {
+    return Admin.contarContasTvNaoLidas();
+  },
+  async listar() {
+    const contas = await Admin.listarContasTv();
+    return contas.map((c) => ({
+      id: c.id,
+      titulo: c.nome,
+      corpo: `Cadastro novo — ${c.email}`,
+      criadoEm: c.criado_em,
+      lida: c.notificado,
+    }));
+  },
+  async marcarLida(id) {
+    return Admin.marcarContaTvLida(id);
   },
 };
 
