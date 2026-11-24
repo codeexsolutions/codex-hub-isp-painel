@@ -778,6 +778,10 @@ export const Admin = {
     const json = await this._request(`/painel/admin/synk-tv-clientes/${id}/marcar-lido`, { method: "PATCH" });
     return extrairData(json);
   },
+  async excluirContaTv(id) {
+    const json = await this._request(`/painel/admin/synk-tv-clientes/${id}`, { method: "DELETE" });
+    return extrairData(json);
+  },
   // Links do chatbot de teste IPTV — existe mais de um tipo (com/sem
   // adultos, jogos, apps parceiros); o marcado "padrão" é o usado no
   // cadastro novo do synk-tv.

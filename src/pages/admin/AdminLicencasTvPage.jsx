@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { CheckCircle2, XCircle, Tv } from "lucide-react";
+import { CheckCircle2, XCircle, Tv, Trash2 } from "lucide-react";
 import { Label, Input } from "../../components/Field";
 import { Admin } from "../../services/store";
 import { useToast } from "../../components/Toast";
@@ -267,6 +267,20 @@ export default function AdminLicencasTvPage() {
       await loadContasTv();
     } catch (err) {
       toast(err.message || "Erro ao atualizar status");
+    } finally {
+      setSalvandoContaId(null);
+    }
+  };
+
+  const excluirConta = async (conta) => {
+    if (!confirm(`Excluir o cliente ${conta.nome} (${conta.email})? Essa ação não pode ser desfeita.`)) return;
+    setSalvandoContaId(conta.id);
+    try {
+      await Admin.excluirContaTv(conta.id);
+      await loadContasTv();
+      toast("Cliente excluído");
+    } catch (err) {
+      toast(err.message || "Erro ao excluir cliente");
     } finally {
       setSalvandoContaId(null);
     }
@@ -605,6 +619,7 @@ export default function AdminLicencasTvPage() {
                   <th className="px-4 py-3 font-normal">Vencimento teste</th>
                   <th className="px-4 py-3 font-normal">Link de pagamento</th>
                   <th className="px-4 py-3 font-normal">Status</th>
+                  <th className="px-4 py-3 font-normal"></th>
                 </tr>
               </thead>
               <tbody>
@@ -673,6 +688,16 @@ export default function AdminLicencasTvPage() {
                             </button>
                           ))}
                         </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          onClick={() => excluirConta(conta)}
+                          disabled={salvando}
+                          title="Excluir cliente"
+                          className="text-[11px] px-2.5 py-1 rounded-lg bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20 transition-colors disabled:opacity-50 flex items-center gap-1 whitespace-nowrap"
+                        >
+                          <Trash2 size={12} /> Excluir
+                        </button>
                       </td>
                     </tr>
                   );
