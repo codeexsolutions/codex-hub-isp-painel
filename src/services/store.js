@@ -296,6 +296,19 @@ export const AtivacaoTv = {
   },
 };
 
+// Reflexo só-leitura dos clientes que criaram conta no Synk TV com o código
+// deste provedor (cadastro por email, sem código de ativação) — nome,
+// usuário/senha e vencimento do IPTV, pra acompanhar/dar suporte.
+export const ContaTvProvedor = {
+  async listar() {
+    if (CONFIG.USE_API) {
+      const json = await request("/painel/provedor/synk-tv-clientes");
+      return extrairData(json);
+    }
+    return [];
+  },
+};
+
 // DNS/servidor Xtream próprio do provedor pro app Synk TV — em branco usa
 // o padrão do admin (ver Iptv.controller.ts::ObterUrlPadraoDoProvedor).
 export const IptvDns = {

@@ -17,7 +17,7 @@ const NAV_BENEFICIOS = [
 ];
 
 const NAV_TV = [
-  { key: "tv-ativacao", icon: Tv, label: "Ativação TV", requer: "app_tv" },
+  { key: "tv-ativacao", icon: Tv, label: "Clientes Synk TV", requer: "app_tv" },
 ];
 
 const NAV_MOVEL = [
