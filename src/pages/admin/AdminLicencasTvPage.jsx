@@ -58,14 +58,23 @@ export default function AdminLicencasTvPage() {
   const [salvandoContaId, setSalvandoContaId] = useState(null);
   const [edicaoIptv, setEdicaoIptv] = useState({});
   // Cadastro manual — enquanto o app não está nas lojas, o cliente não
-  // consegue se cadastrar sozinho pelo app; o admin cadastra aqui (mesmo
-  // fluxo: já gera o teste IPTV automático, com vencimento preenchido).
-  const [novaConta, setNovaConta] = useState({ nome: "", email: "", codigoProvedor: "" });
+  // consegue se cadastrar sozinho pelo app; o admin cadastra aqui. Só nome/
+  // email são obrigatórios — o resto é opcional: sem credencial IPTV
+  // informada, gera um teste automático; com ela, usa a informada direto
+  // (ex.: migrando um cliente que já tinha lista de outro sistema).
+  const NOVA_CONTA_VAZIA = {
+    nome: "", email: "", senha: "", codigoProvedor: "",
+    iptvUsuario: "", iptvSenha: "", iptvDns: "", vencimento: "",
+    statusPagamento: "pendente", linkPagamento: "",
+  };
+  const [novaConta, setNovaConta] = useState(NOVA_CONTA_VAZIA);
   const [criandoContaTv, setCriandoContaTv] = useState(false);
   // Vincular/trocar o provedor de um cliente já existente (cadastros antes
   // desse campo existir, ou sem código por engano, ficam invisíveis pro
   // provedor até isso ser preenchido).
   const [edicaoProvedor, setEdicaoProvedor] = useState({});
+  // Busca/filtro na lista — por nome, email, provedor ou usuário IPTV.
+  const [buscaContaTv, setBuscaContaTv] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -305,9 +314,16 @@ export default function AdminLicencasTvPage() {
       await Admin.criarContaTv({
         nome: novaConta.nome.trim(),
         email: novaConta.email.trim(),
+        senha: novaConta.senha.trim() || undefined,
         codigoProvedor: novaConta.codigoProvedor.trim() || undefined,
+        iptvUsuario: novaConta.iptvUsuario.trim() || undefined,
+        iptvSenha: novaConta.iptvSenha.trim() || undefined,
+        iptvDns: novaConta.iptvDns.trim() || undefined,
+        vencimento: novaConta.vencimento || undefined,
+        statusPagamento: novaConta.statusPagamento !== "pendente" ? novaConta.statusPagamento : undefined,
+        linkPagamento: novaConta.linkPagamento.trim() || undefined,
       });
-      setNovaConta({ nome: "", email: "", codigoProvedor: "" });
+      setNovaConta(NOVA_CONTA_VAZIA);
       await loadContasTv();
       toast("Cliente cadastrado — teste IPTV gerado");
     } catch (err) {
@@ -355,6 +371,15 @@ export default function AdminLicencasTvPage() {
   if (loading) {
     return <div className="text-sm text-text-dim text-center py-12">Carregando…</div>;
   }
+
+  const termoBusca = buscaContaTv.trim().toLowerCase();
+  const contasTvFiltradas = !termoBusca
+    ? contasTv
+    : contasTv.filter((c) =>
+        [c.nome, c.email, c.codigo_provedor_fk, c.iptv_usuario].some((campo) =>
+          String(campo ?? "").toLowerCase().includes(termoBusca)
+        )
+      );
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -654,19 +679,59 @@ export default function AdminLicencasTvPage() {
             email e (se for de um provedor parceiro) o código dele, pra
             aparecer no painel do provedor e ele conseguir validar a fatura. */}
         <div className="bg-surface rounded-2xl border border-border p-4 mb-3">
-          <p className="text-xs text-text-dim mb-3">Cadastrar cliente manualmente (gera teste IPTV na hora)</p>
-          <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-end">
-            <div className="w-full sm:max-w-[180px]">
-              <Input className="text-xs" value={novaConta.nome} placeholder="Nome"
+          <p className="text-xs text-text-dim mb-1">Cadastrar cliente manualmente</p>
+          <p className="text-[11px] text-text-dim mb-3">
+            Só nome e email são obrigatórios. Sem credencial IPTV informada, gera um teste
+            automático; informando usuário/senha/DNS, usa essa credencial direto (sem gerar teste) —
+            útil pra migrar um cliente que já tinha lista de outro sistema.
+          </p>
+          <div className="flex flex-wrap gap-2 items-end">
+            <div className="w-full sm:w-[160px]">
+              <Input className="text-xs" value={novaConta.nome} placeholder="Nome *"
                 onChange={(e) => setNovaConta((v) => ({ ...v, nome: e.target.value }))} />
             </div>
-            <div className="w-full sm:max-w-[220px]">
-              <Input className="text-xs" value={novaConta.email} placeholder="Email" type="email"
+            <div className="w-full sm:w-[200px]">
+              <Input className="text-xs" value={novaConta.email} placeholder="Email *" type="email"
                 onChange={(e) => setNovaConta((v) => ({ ...v, email: e.target.value }))} />
             </div>
-            <div className="w-full sm:max-w-[140px]">
-              <Input className="text-xs" value={novaConta.codigoProvedor} placeholder="Código do provedor (opcional)"
+            <div className="w-full sm:w-[120px]">
+              <Input className="text-xs" value={novaConta.senha} placeholder="Senha (opcional)"
+                onChange={(e) => setNovaConta((v) => ({ ...v, senha: e.target.value }))} />
+            </div>
+            <div className="w-full sm:w-[110px]">
+              <Input className="text-xs" value={novaConta.codigoProvedor} placeholder="Provedor"
                 onChange={(e) => setNovaConta((v) => ({ ...v, codigoProvedor: e.target.value.replace(/[^0-9]/g, "") }))} />
+            </div>
+            <div className="w-full sm:w-[130px]">
+              <Input className="text-xs" value={novaConta.iptvUsuario} placeholder="Usuário IPTV"
+                onChange={(e) => setNovaConta((v) => ({ ...v, iptvUsuario: e.target.value }))} />
+            </div>
+            <div className="w-full sm:w-[130px]">
+              <Input className="text-xs" value={novaConta.iptvSenha} placeholder="Senha IPTV"
+                onChange={(e) => setNovaConta((v) => ({ ...v, iptvSenha: e.target.value }))} />
+            </div>
+            <div className="w-full sm:w-[180px]">
+              <Input className="text-xs" value={novaConta.iptvDns} placeholder="DNS (http://servidor:porta)"
+                onChange={(e) => setNovaConta((v) => ({ ...v, iptvDns: e.target.value }))} />
+            </div>
+            <div className="w-full sm:w-[140px]">
+              <Input className="text-xs" type="date" value={novaConta.vencimento} placeholder="Vencimento"
+                onChange={(e) => setNovaConta((v) => ({ ...v, vencimento: e.target.value }))} />
+            </div>
+            <div className="w-full sm:w-[120px]">
+              <select
+                className="w-full text-xs bg-surface-2 border border-border rounded-lg px-2 py-2 text-text"
+                value={novaConta.statusPagamento}
+                onChange={(e) => setNovaConta((v) => ({ ...v, statusPagamento: e.target.value }))}
+              >
+                <option value="pendente">Pendente</option>
+                <option value="pago">Pago</option>
+                <option value="expirado">Expirado</option>
+              </select>
+            </div>
+            <div className="w-full sm:w-[200px]">
+              <Input className="text-xs" value={novaConta.linkPagamento} placeholder="Link de pagamento"
+                onChange={(e) => setNovaConta((v) => ({ ...v, linkPagamento: e.target.value }))} />
             </div>
             <button onClick={criarContaTv} disabled={criandoContaTv}
               className="text-[11px] px-3 py-2 rounded-lg bg-accent/10 text-accent border border-accent/30 hover:bg-accent/20 transition-colors disabled:opacity-50 shrink-0">
@@ -675,12 +740,25 @@ export default function AdminLicencasTvPage() {
           </div>
         </div>
 
+        <div className="mb-3">
+          <Input
+            className="text-xs max-w-sm"
+            value={buscaContaTv}
+            placeholder="Buscar por nome, email, provedor ou usuário IPTV…"
+            onChange={(e) => setBuscaContaTv(e.target.value)}
+          />
+        </div>
+
         {loadingContasTv ? (
           <div className="text-sm text-text-dim text-center py-8">Carregando…</div>
         ) : !contasTv.length ? (
           <div className="text-center py-12">
             <Tv size={32} className="mx-auto text-text-dim mb-3 opacity-40" />
             <p className="text-sm text-text-dim">Nenhum cliente cadastrado ainda.</p>
+          </div>
+        ) : !contasTvFiltradas.length ? (
+          <div className="text-center py-12">
+            <p className="text-sm text-text-dim">Nenhum cliente encontrado pra "{buscaContaTv}".</p>
           </div>
         ) : (
           <div className="bg-surface rounded-2xl border border-border overflow-hidden overflow-x-auto">
@@ -698,7 +776,7 @@ export default function AdminLicencasTvPage() {
                 </tr>
               </thead>
               <tbody>
-                {contasTv.map((conta) => {
+                {contasTvFiltradas.map((conta) => {
                   const salvando = salvandoContaId === conta.id;
                   const edicao = edicaoIptv[conta.id];
                   const editando = edicao !== undefined;
