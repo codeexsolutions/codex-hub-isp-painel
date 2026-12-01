@@ -72,8 +72,8 @@ export default function AtivacaoTvTab() {
           <h3 className="text-sm text-text font-display">Clientes Synk TV</h3>
           <p className="text-xs text-text-dim mt-1">
             Clientes que criaram conta no app Synk TV informando o código do seu provedor — cadastro
-            por email, sem código de ativação. Nome, usuário/senha e vencimento do IPTV ficam aqui só
-            pra consulta e suporte.
+            por email, sem código de ativação. Nome, usuário/senha e status ficam aqui só pra consulta
+            e suporte.
           </p>
         </div>
 
@@ -91,9 +91,6 @@ export default function AtivacaoTvTab() {
                 </div>
                 <div className="text-xs text-text-dim font-mono tracking-wide shrink-0">
                   {c.iptvUsuario} / {c.iptvSenha}
-                </div>
-                <div className="text-xs text-text-dim shrink-0">
-                  vence {c.iptvVencimento ? new Date(c.iptvVencimento).toLocaleString("pt-BR") : "—"}
                 </div>
                 <span className={`text-[11px] px-2 py-0.5 rounded-full shrink-0 ${
                   c.statusPagamento === "pago" ? "bg-accent/10 text-accent"

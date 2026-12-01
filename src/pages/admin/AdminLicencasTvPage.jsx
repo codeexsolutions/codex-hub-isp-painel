@@ -291,6 +291,7 @@ export default function AdminLicencasTvPage() {
       usuario: conta.iptv_usuario || "",
       senha: conta.iptv_senha || "",
       dns: conta.iptv_dns || "",
+      vencimento: conta.iptv_vencimento ? String(conta.iptv_vencimento).slice(0, 10) : "",
     };
     setSalvandoContaId(conta.id);
     try {
@@ -615,8 +616,8 @@ export default function AdminLicencasTvPage() {
                 <tr className="border-b border-border text-left text-xs text-text-dim uppercase tracking-wide">
                   <th className="px-4 py-3 font-normal">Nome</th>
                   <th className="px-4 py-3 font-normal">Email</th>
-                  <th className="px-4 py-3 font-normal">Credenciais IPTV (teste)</th>
-                  <th className="px-4 py-3 font-normal">Vencimento teste</th>
+                  <th className="px-4 py-3 font-normal">Credenciais IPTV</th>
+                  <th className="px-4 py-3 font-normal">Vencimento</th>
                   <th className="px-4 py-3 font-normal">Link de pagamento</th>
                   <th className="px-4 py-3 font-normal">Status</th>
                   <th className="px-4 py-3 font-normal"></th>
@@ -627,7 +628,12 @@ export default function AdminLicencasTvPage() {
                   const salvando = salvandoContaId === conta.id;
                   const edicao = edicaoIptv[conta.id];
                   const editando = edicao !== undefined;
-                  const valores = edicao ?? { usuario: conta.iptv_usuario || "", senha: conta.iptv_senha || "", dns: conta.iptv_dns || "" };
+                  const valores = edicao ?? {
+                    usuario: conta.iptv_usuario || "",
+                    senha: conta.iptv_senha || "",
+                    dns: conta.iptv_dns || "",
+                    vencimento: conta.iptv_vencimento ? String(conta.iptv_vencimento).slice(0, 10) : "",
+                  };
                   return (
                     <tr key={conta.id} className="border-b border-border last:border-0 hover:bg-surface-2/50 transition-colors align-top">
                       <td className="px-4 py-3 text-text">{conta.nome}</td>
@@ -641,6 +647,8 @@ export default function AdminLicencasTvPage() {
                               onChange={(e) => setEdicaoIptv((m) => ({ ...m, [conta.id]: { ...valores, senha: e.target.value } }))} />
                             <Input className="text-xs" value={valores.dns} placeholder="dns"
                               onChange={(e) => setEdicaoIptv((m) => ({ ...m, [conta.id]: { ...valores, dns: e.target.value } }))} />
+                            <Input className="text-xs" type="date" value={valores.vencimento} placeholder="vencimento"
+                              onChange={(e) => setEdicaoIptv((m) => ({ ...m, [conta.id]: { ...valores, vencimento: e.target.value } }))} />
                             <div className="flex gap-2 mt-1">
                               <button onClick={() => salvarIptvConta(conta)} disabled={salvando}
                                 className="text-[11px] px-2.5 py-1 rounded-lg bg-accent/10 text-accent border border-accent/30 hover:bg-accent/20 transition-colors disabled:opacity-50">
@@ -654,6 +662,9 @@ export default function AdminLicencasTvPage() {
                           </div>
                         ) : (
                           <div className="text-text-sub font-mono text-[11px] leading-5">
+                            {conta.status_pagamento !== "pago" && (
+                              <div className="text-accent/70 uppercase tracking-wide text-[9px] font-sans mb-0.5">teste</div>
+                            )}
                             <div>{conta.iptv_usuario} / {conta.iptv_senha}</div>
                             <div className="truncate max-w-[220px]">{conta.iptv_dns}</div>
                             <button onClick={() => setEdicaoIptv((m) => ({ ...m, [conta.id]: valores }))}
