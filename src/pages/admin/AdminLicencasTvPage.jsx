@@ -57,6 +57,15 @@ export default function AdminLicencasTvPage() {
   const [loadingContasTv, setLoadingContasTv] = useState(true);
   const [salvandoContaId, setSalvandoContaId] = useState(null);
   const [edicaoIptv, setEdicaoIptv] = useState({});
+  // Cadastro manual — enquanto o app não está nas lojas, o cliente não
+  // consegue se cadastrar sozinho pelo app; o admin cadastra aqui (mesmo
+  // fluxo: já gera o teste IPTV automático, com vencimento preenchido).
+  const [novaConta, setNovaConta] = useState({ nome: "", email: "", codigoProvedor: "" });
+  const [criandoContaTv, setCriandoContaTv] = useState(false);
+  // Vincular/trocar o provedor de um cliente já existente (cadastros antes
+  // desse campo existir, ou sem código por engano, ficam invisíveis pro
+  // provedor até isso ser preenchido).
+  const [edicaoProvedor, setEdicaoProvedor] = useState({});
 
   const load = useCallback(async () => {
     try {
@@ -281,6 +290,43 @@ export default function AdminLicencasTvPage() {
       toast("Cliente excluído");
     } catch (err) {
       toast(err.message || "Erro ao excluir cliente");
+    } finally {
+      setSalvandoContaId(null);
+    }
+  };
+
+  const criarContaTv = async () => {
+    if (!novaConta.nome.trim() || !novaConta.email.trim()) {
+      toast("Informe nome e email do cliente");
+      return;
+    }
+    setCriandoContaTv(true);
+    try {
+      await Admin.criarContaTv({
+        nome: novaConta.nome.trim(),
+        email: novaConta.email.trim(),
+        codigoProvedor: novaConta.codigoProvedor.trim() || undefined,
+      });
+      setNovaConta({ nome: "", email: "", codigoProvedor: "" });
+      await loadContasTv();
+      toast("Cliente cadastrado — teste IPTV gerado");
+    } catch (err) {
+      toast(err.message || "Erro ao cadastrar cliente");
+    } finally {
+      setCriandoContaTv(false);
+    }
+  };
+
+  const salvarProvedorConta = async (conta) => {
+    const codigoProvedor = (edicaoProvedor[conta.id] ?? "").trim();
+    setSalvandoContaId(conta.id);
+    try {
+      await Admin.definirProvedorContaTv(conta.id, codigoProvedor);
+      setEdicaoProvedor((m) => { const n = { ...m }; delete n[conta.id]; return n; });
+      await loadContasTv();
+      toast(codigoProvedor ? "Provedor vinculado" : "Provedor removido");
+    } catch (err) {
+      toast(err.message || "Erro ao vincular provedor");
     } finally {
       setSalvandoContaId(null);
     }
@@ -602,6 +648,33 @@ export default function AdminLicencasTvPage() {
           paga a lista) — o admin acompanha aqui e atualiza quando confirmar. */}
       <div>
         <p className="text-xs text-text-dim mb-2 font-medium">Clientes Synk TV</p>
+
+        {/* Cadastro manual: enquanto o app não está nas lojas, o cliente não
+            se cadastra sozinho pelo app — o admin cadastra aqui com nome,
+            email e (se for de um provedor parceiro) o código dele, pra
+            aparecer no painel do provedor e ele conseguir validar a fatura. */}
+        <div className="bg-surface rounded-2xl border border-border p-4 mb-3">
+          <p className="text-xs text-text-dim mb-3">Cadastrar cliente manualmente (gera teste IPTV na hora)</p>
+          <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-end">
+            <div className="w-full sm:max-w-[180px]">
+              <Input className="text-xs" value={novaConta.nome} placeholder="Nome"
+                onChange={(e) => setNovaConta((v) => ({ ...v, nome: e.target.value }))} />
+            </div>
+            <div className="w-full sm:max-w-[220px]">
+              <Input className="text-xs" value={novaConta.email} placeholder="Email" type="email"
+                onChange={(e) => setNovaConta((v) => ({ ...v, email: e.target.value }))} />
+            </div>
+            <div className="w-full sm:max-w-[140px]">
+              <Input className="text-xs" value={novaConta.codigoProvedor} placeholder="Código do provedor (opcional)"
+                onChange={(e) => setNovaConta((v) => ({ ...v, codigoProvedor: e.target.value.replace(/[^0-9]/g, "") }))} />
+            </div>
+            <button onClick={criarContaTv} disabled={criandoContaTv}
+              className="text-[11px] px-3 py-2 rounded-lg bg-accent/10 text-accent border border-accent/30 hover:bg-accent/20 transition-colors disabled:opacity-50 shrink-0">
+              {criandoContaTv ? "Cadastrando…" : "Cadastrar"}
+            </button>
+          </div>
+        </div>
+
         {loadingContasTv ? (
           <div className="text-sm text-text-dim text-center py-8">Carregando…</div>
         ) : !contasTv.length ? (
@@ -616,6 +689,7 @@ export default function AdminLicencasTvPage() {
                 <tr className="border-b border-border text-left text-xs text-text-dim uppercase tracking-wide">
                   <th className="px-4 py-3 font-normal">Nome</th>
                   <th className="px-4 py-3 font-normal">Email</th>
+                  <th className="px-4 py-3 font-normal">Provedor</th>
                   <th className="px-4 py-3 font-normal">Credenciais IPTV</th>
                   <th className="px-4 py-3 font-normal">Vencimento</th>
                   <th className="px-4 py-3 font-normal">Link de pagamento</th>
@@ -638,6 +712,23 @@ export default function AdminLicencasTvPage() {
                     <tr key={conta.id} className="border-b border-border last:border-0 hover:bg-surface-2/50 transition-colors align-top">
                       <td className="px-4 py-3 text-text">{conta.nome}</td>
                       <td className="px-4 py-3 text-text-sub">{conta.email}</td>
+                      <td className="px-4 py-3">
+                        {edicaoProvedor[conta.id] !== undefined ? (
+                          <div className="flex items-center gap-1 min-w-[100px]">
+                            <Input className="text-xs w-16" value={edicaoProvedor[conta.id]} placeholder="código"
+                              onChange={(e) => setEdicaoProvedor((m) => ({ ...m, [conta.id]: e.target.value.replace(/[^0-9]/g, "") }))} />
+                            <button onClick={() => salvarProvedorConta(conta)} disabled={salvando}
+                              className="text-[10px] px-1.5 py-1 rounded-lg bg-accent/10 text-accent border border-accent/30">✓</button>
+                            <button onClick={() => setEdicaoProvedor((m) => { const n = { ...m }; delete n[conta.id]; return n; })}
+                              className="text-[10px] px-1.5 py-1 rounded-lg bg-surface-2 text-text-dim border border-border">✕</button>
+                          </div>
+                        ) : (
+                          <button onClick={() => setEdicaoProvedor((m) => ({ ...m, [conta.id]: conta.codigo_provedor_fk ? String(conta.codigo_provedor_fk) : "" }))}
+                            className="text-xs text-text-sub hover:underline">
+                            {conta.codigo_provedor_fk || <span className="text-text-dim">— vincular</span>}
+                          </button>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         {editando ? (
                           <div className="flex flex-col gap-1 min-w-[200px]">

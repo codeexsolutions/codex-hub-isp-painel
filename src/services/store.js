@@ -775,6 +775,20 @@ export const Admin = {
     const json = await this._request("/painel/admin/synk-tv-clientes");
     return extrairData(json) || [];
   },
+  // Cadastro manual (enquanto o app não está nas lojas, o cliente não
+  // consegue se cadastrar sozinho) — mesmo fluxo do cadastro público: já
+  // gera o teste IPTV automático (usuário/senha/dns/vencimento).
+  async criarContaTv(dados) {
+    const json = await this._request("/painel/admin/synk-tv-clientes", { method: "POST", body: JSON.stringify(dados) });
+    return extrairData(json);
+  },
+  // Vincula/troca o provedor de um cliente já existente (codigoProvedor
+  // vazio desvincula) — pra cadastros antigos ou sem código por engano
+  // aparecerem no painel do provedor certo.
+  async definirProvedorContaTv(id, codigoProvedor) {
+    const json = await this._request(`/painel/admin/synk-tv-clientes/${id}/provedor`, { method: "PATCH", body: JSON.stringify({ codigoProvedor }) });
+    return extrairData(json);
+  },
   async definirStatusContaTv(id, status) {
     const json = await this._request(`/painel/admin/synk-tv-clientes/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
     return extrairData(json);
