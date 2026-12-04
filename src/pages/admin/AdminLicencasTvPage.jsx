@@ -57,6 +57,7 @@ export default function AdminLicencasTvPage() {
   const [loadingContasTv, setLoadingContasTv] = useState(true);
   const [salvandoContaId, setSalvandoContaId] = useState(null);
   const [edicaoIptv, setEdicaoIptv] = useState({});
+  const [edicaoLink, setEdicaoLink] = useState({});
   // Cadastro manual — enquanto o app não está nas lojas, o cliente não
   // consegue se cadastrar sozinho pelo app; o admin cadastra aqui. Só nome/
   // email são obrigatórios — o resto é opcional: sem credencial IPTV
@@ -363,6 +364,30 @@ export default function AdminLicencasTvPage() {
       toast("Credenciais IPTV atualizadas");
     } catch (err) {
       toast(err.message || "Erro ao salvar credenciais");
+    } finally {
+      setSalvandoContaId(null);
+    }
+  };
+
+  // Só o link de pagamento (editar credenciais é um formulário à parte) — a
+  // API atualiza tudo junto, então reenvia o usuário/senha/dns/vencimento
+  // atuais sem mudar, só trocando o link.
+  const salvarLinkConta = async (conta) => {
+    const link = (edicaoLink[conta.id] ?? "").trim();
+    setSalvandoContaId(conta.id);
+    try {
+      await Admin.definirIptvContaTv(conta.id, {
+        usuario: conta.iptv_usuario || "",
+        senha: conta.iptv_senha || "",
+        dns: conta.iptv_dns || "",
+        vencimento: conta.iptv_vencimento ? String(conta.iptv_vencimento).slice(0, 10) : "",
+        linkPagamento: link,
+      });
+      setEdicaoLink((m) => { const n = { ...m }; delete n[conta.id]; return n; });
+      await loadContasTv();
+      toast("Link de pagamento atualizado");
+    } catch (err) {
+      toast(err.message || "Erro ao salvar link");
     } finally {
       setSalvandoContaId(null);
     }
@@ -845,12 +870,29 @@ export default function AdminLicencasTvPage() {
                       </td>
                       <td className="px-4 py-3 text-text-sub text-xs">{conta.iptv_vencimento ? dataBR(conta.iptv_vencimento) : "-"}</td>
                       <td className="px-4 py-3">
-                        {conta.link_pagamento ? (
-                          <a href={conta.link_pagamento} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline break-all">
-                            abrir link
-                          </a>
+                        {edicaoLink[conta.id] !== undefined ? (
+                          <div className="flex items-center gap-1 min-w-[140px]">
+                            <Input className="text-xs" value={edicaoLink[conta.id]} placeholder="https://..."
+                              onChange={(e) => setEdicaoLink((m) => ({ ...m, [conta.id]: e.target.value }))} />
+                            <button onClick={() => salvarLinkConta(conta)} disabled={salvando}
+                              className="text-[10px] px-1.5 py-1 rounded-lg bg-accent/10 text-accent border border-accent/30">✓</button>
+                            <button onClick={() => setEdicaoLink((m) => { const n = { ...m }; delete n[conta.id]; return n; })}
+                              className="text-[10px] px-1.5 py-1 rounded-lg bg-surface-2 text-text-dim border border-border">✕</button>
+                          </div>
                         ) : (
-                          <span className="text-text-dim text-xs">-</span>
+                          <div className="flex items-center gap-2">
+                            {conta.link_pagamento ? (
+                              <a href={conta.link_pagamento} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline break-all">
+                                abrir link
+                              </a>
+                            ) : (
+                              <span className="text-text-dim text-xs">-</span>
+                            )}
+                            <button onClick={() => setEdicaoLink((m) => ({ ...m, [conta.id]: conta.link_pagamento || "" }))}
+                              className="text-[10px] text-text-dim hover:underline">
+                              editar
+                            </button>
+                          </div>
                         )}
                       </td>
                       <td className="px-4 py-3">
