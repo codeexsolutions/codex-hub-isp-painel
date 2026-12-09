@@ -787,16 +787,16 @@ export default function AdminLicencasTvPage() {
           </div>
         ) : (
           <div className="bg-surface rounded-2xl border border-border overflow-hidden overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[1180px] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-text-dim uppercase tracking-wide">
-                  <th className="px-4 py-3 font-normal">Nome</th>
-                  <th className="px-4 py-3 font-normal">Email</th>
-                  <th className="px-4 py-3 font-normal">Provedor</th>
-                  <th className="px-4 py-3 font-normal">Credenciais IPTV</th>
-                  <th className="px-4 py-3 font-normal">Vencimento</th>
-                  <th className="px-4 py-3 font-normal">Link de pagamento</th>
-                  <th className="px-4 py-3 font-normal">Status</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap">Nome</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap">Email</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap">Provedor</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap">Credenciais IPTV</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap">Vencimento</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap">Link de pagamento</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap">Status</th>
                   <th className="px-4 py-3 font-normal"></th>
                 </tr>
               </thead>
@@ -896,13 +896,13 @@ export default function AdminLicencasTvPage() {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-nowrap whitespace-nowrap">
                           {["pendente", "pago", "expirado"].map((s) => (
                             <button
                               key={s}
                               onClick={() => definirStatusConta(conta, s)}
                               disabled={salvando || conta.status_pagamento === s}
-                              className={`text-[10px] px-2 py-0.5 rounded-full border uppercase tracking-wide transition-colors disabled:opacity-100 ${
+                              className={`text-[10px] px-2 py-0.5 rounded-full border uppercase tracking-wide transition-colors disabled:opacity-100 whitespace-nowrap shrink-0 ${
                                 conta.status_pagamento === s ? COR_STATUS[s === "pago" ? "ativa" : s === "expirado" ? "vencida" : "pendente"] : "border-border bg-surface-2 text-text-dim hover:bg-surface"
                               }`}
                             >
@@ -916,7 +916,7 @@ export default function AdminLicencasTvPage() {
                           onClick={() => excluirConta(conta)}
                           disabled={salvando}
                           title="Excluir cliente"
-                          className="text-[11px] px-2.5 py-1 rounded-lg bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20 transition-colors disabled:opacity-50 flex items-center gap-1 whitespace-nowrap"
+                          className="text-[11px] px-2.5 py-1 rounded-lg bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20 transition-colors disabled:opacity-50 flex items-center gap-1 whitespace-nowrap shrink-0"
                         >
                           <Trash2 size={12} /> Excluir
                         </button>
