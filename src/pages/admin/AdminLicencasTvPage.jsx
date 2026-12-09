@@ -76,6 +76,8 @@ export default function AdminLicencasTvPage() {
   const [edicaoProvedor, setEdicaoProvedor] = useState({});
   // Busca/filtro na lista — por nome, email, provedor ou usuário IPTV.
   const [buscaContaTv, setBuscaContaTv] = useState("");
+  const [filtroStatusContaTv, setFiltroStatusContaTv] = useState("todos");
+  const [ordenacaoContaTv, setOrdenacaoContaTv] = useState({ campo: "vencimento", direcao: "desc" });
 
   const load = useCallback(async () => {
     try {
@@ -398,13 +400,36 @@ export default function AdminLicencasTvPage() {
   }
 
   const termoBusca = buscaContaTv.trim().toLowerCase();
-  const contasTvFiltradas = !termoBusca
+  const contasTvBuscadas = !termoBusca
     ? contasTv
     : contasTv.filter((c) =>
         [c.nome, c.email, c.codigo_provedor_fk, c.iptv_usuario].some((campo) =>
           String(campo ?? "").toLowerCase().includes(termoBusca)
         )
       );
+  const contasTvFiltradas = (
+    filtroStatusContaTv === "todos"
+      ? contasTvBuscadas
+      : contasTvBuscadas.filter((c) => c.status_pagamento === filtroStatusContaTv)
+  ).slice().sort((a, b) => {
+    const { campo, direcao } = ordenacaoContaTv;
+    const mult = direcao === "asc" ? 1 : -1;
+    if (campo === "vencimento") {
+      const va = a.iptv_vencimento ? new Date(a.iptv_vencimento).getTime() : 0;
+      const vb = b.iptv_vencimento ? new Date(b.iptv_vencimento).getTime() : 0;
+      return (va - vb) * mult;
+    }
+    if (campo === "status") {
+      return String(a.status_pagamento ?? "").localeCompare(String(b.status_pagamento ?? "")) * mult;
+    }
+    return String(a.nome ?? "").localeCompare(String(b.nome ?? "")) * mult;
+  });
+  const ordenarPor = (campo) =>
+    setOrdenacaoContaTv((o) =>
+      o.campo === campo ? { campo, direcao: o.direcao === "asc" ? "desc" : "asc" } : { campo, direcao: "asc" }
+    );
+  const setaOrdenacao = (campo) =>
+    ordenacaoContaTv.campo === campo ? (ordenacaoContaTv.direcao === "asc" ? " ▲" : " ▼") : "";
 
   return (
     <div className="max-w-screen-2xl space-y-6">
@@ -765,13 +790,28 @@ export default function AdminLicencasTvPage() {
           </div>
         </div>
 
-        <div className="mb-3">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <Input
             className="text-xs max-w-sm"
             value={buscaContaTv}
             placeholder="Buscar por nome, email, provedor ou usuário IPTV…"
             onChange={(e) => setBuscaContaTv(e.target.value)}
           />
+          <select
+            className="text-xs bg-surface-2 border border-border rounded-lg px-2 py-2 text-text"
+            value={filtroStatusContaTv}
+            onChange={(e) => setFiltroStatusContaTv(e.target.value)}
+          >
+            <option value="todos">Todos os status</option>
+            <option value="pendente">Pendente</option>
+            <option value="pago">Pago</option>
+            <option value="expirado">Expirado</option>
+          </select>
+          <span className="text-xs text-text-dim ml-auto">
+            {contasTvFiltradas.length === contasTv.length
+              ? `${contasTv.length} licença${contasTv.length === 1 ? "" : "s"}`
+              : `${contasTvFiltradas.length} de ${contasTv.length} licenças`}
+          </span>
         </div>
 
         {loadingContasTv ? (
@@ -783,20 +823,30 @@ export default function AdminLicencasTvPage() {
           </div>
         ) : !contasTvFiltradas.length ? (
           <div className="text-center py-12">
-            <p className="text-sm text-text-dim">Nenhum cliente encontrado pra "{buscaContaTv}".</p>
+            <p className="text-sm text-text-dim">
+              {termoBusca
+                ? `Nenhum cliente encontrado pra "${buscaContaTv}".`
+                : "Nenhum cliente com esse status."}
+            </p>
           </div>
         ) : (
           <div className="bg-surface rounded-2xl border border-border overflow-hidden overflow-x-auto">
             <table className="w-full min-w-[1180px] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-text-dim uppercase tracking-wide">
-                  <th className="px-4 py-3 font-normal whitespace-nowrap">Nome</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap cursor-pointer select-none hover:text-text" onClick={() => ordenarPor("nome")}>
+                    Nome{setaOrdenacao("nome")}
+                  </th>
                   <th className="px-4 py-3 font-normal whitespace-nowrap">Email</th>
                   <th className="px-4 py-3 font-normal whitespace-nowrap">Provedor</th>
                   <th className="px-4 py-3 font-normal whitespace-nowrap">Credenciais IPTV</th>
-                  <th className="px-4 py-3 font-normal whitespace-nowrap">Vencimento</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap cursor-pointer select-none hover:text-text" onClick={() => ordenarPor("vencimento")}>
+                    Vencimento{setaOrdenacao("vencimento")}
+                  </th>
                   <th className="px-4 py-3 font-normal whitespace-nowrap">Link de pagamento</th>
-                  <th className="px-4 py-3 font-normal whitespace-nowrap">Status</th>
+                  <th className="px-4 py-3 font-normal whitespace-nowrap cursor-pointer select-none hover:text-text" onClick={() => ordenarPor("status")}>
+                    Status{setaOrdenacao("status")}
+                  </th>
                   <th className="px-4 py-3 font-normal"></th>
                 </tr>
               </thead>
