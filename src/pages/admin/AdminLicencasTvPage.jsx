@@ -407,7 +407,7 @@ export default function AdminLicencasTvPage() {
       );
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="max-w-screen-2xl space-y-6">
       <p className="text-xs text-text-dim">
         Licença anual do app Synk TV pra quem usa sem código de provedor (venda avulsa).
         Provedor com código não precisa disso — ele já paga o Synk mensal pelo faturamento normal.
