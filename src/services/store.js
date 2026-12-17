@@ -797,6 +797,21 @@ export const Admin = {
     const json = await this._request(`/painel/admin/synk-tv-clientes/${id}/iptv`, { method: "PATCH", body: JSON.stringify(dados) });
     return extrairData(json);
   },
+  // Dispara no backend a mesma varredura que roda sozinha de 1 em 1 hora
+  // (consulta o Xtream das contas perto de vencer + recalcula o status de
+  // todas pela data salva) — pra forçar a atualização sem esperar o ciclo.
+  async sincronizarVencimentosContaTv() {
+    const json = await this._request("/painel/admin/synk-tv-clientes/sincronizar-vencimentos", { method: "POST" });
+    return extrairData(json);
+  },
+  // Gera um novo link de pagamento (Mercado Pago) pra essa conta — plano
+  // "30" (R$25/30 dias) ou "90" (R$75/90 dias). Quando o cliente pagar, o
+  // webhook do Mercado Pago marca status "pago" e estende o vencimento
+  // sozinho (ver MercadoPagoWebhookController no synk-api).
+  async gerarCobrancaContaTv(id, plano) {
+    const json = await this._request(`/painel/admin/synk-tv-clientes/${id}/gerar-cobranca`, { method: "POST", body: JSON.stringify({ plano }) });
+    return extrairData(json);
+  },
   async contarContasTvNaoLidas() {
     const json = await this._request("/painel/admin/synk-tv-clientes/nao-lidos/contar");
     return extrairData(json)?.total || 0;

@@ -58,6 +58,8 @@ export default function AdminLicencasTvPage() {
   const [salvandoContaId, setSalvandoContaId] = useState(null);
   const [edicaoIptv, setEdicaoIptv] = useState({});
   const [edicaoLink, setEdicaoLink] = useState({});
+  const [gerandoCobrancaId, setGerandoCobrancaId] = useState(null);
+  const [sincronizandoVencimentos, setSincronizandoVencimentos] = useState(false);
   // Cadastro manual — enquanto o app não está nas lojas, o cliente não
   // consegue se cadastrar sozinho pelo app; o admin cadastra aqui. Só nome/
   // email são obrigatórios — o resto é opcional: sem credencial IPTV
@@ -368,6 +370,45 @@ export default function AdminLicencasTvPage() {
       toast(err.message || "Erro ao salvar credenciais");
     } finally {
       setSalvandoContaId(null);
+    }
+  };
+
+  // O vencimento salvo (iptv_vencimento) só muda quando alguém atualiza na
+  // mão — a Deyler não avisa quando o cliente renova (sem API/webhook
+  // documentado, e a tela de checkout dela é bloqueada por Cloudflare pro
+  // nosso backend). A fonte real é o próprio servidor Xtream (exp_date).
+  // Dispara no backend a mesma varredura que roda sozinha de 1 em 1 hora:
+  // consulta o Xtream das contas perto de vencer e recalcula o status
+  // (pago/pendente) de TODAS as contas pela data já salva.
+  const sincronizarVencimentos = async () => {
+    setSincronizandoVencimentos(true);
+    try {
+      await Admin.sincronizarVencimentosContaTv();
+      await loadContasTv();
+      toast("Vencimentos e status sincronizados com a lista");
+    } catch (erro) {
+      toast(erro?.message || "Falha ao sincronizar vencimentos");
+    } finally {
+      setSincronizandoVencimentos(false);
+    }
+  };
+
+  // Gera um link de cobrança real (Mercado Pago, com external_reference +
+  // metadata.dias) pra essa conta — diferente do link da Deyler, que não
+  // carrega nenhuma referência de cliente e por isso não dá pra automatizar
+  // (confirmado testando um pagamento real: external_reference e metadata
+  // vêm vazios). Quando o cliente pagar esse link, o webhook do Mercado
+  // Pago marca "pago" e estende o vencimento sozinho.
+  const gerarCobranca = async (conta, plano) => {
+    setGerandoCobrancaId(conta.id);
+    try {
+      await Admin.gerarCobrancaContaTv(conta.id, plano);
+      await loadContasTv();
+      toast(`Link de cobrança (${plano} dias) gerado`);
+    } catch (err) {
+      toast(err.message || "Erro ao gerar cobrança");
+    } finally {
+      setGerandoCobrancaId(null);
     }
   };
 
@@ -722,7 +763,17 @@ export default function AdminLicencasTvPage() {
           por enquanto (o fornecedor do teste não avisa quando o cliente
           paga a lista) — o admin acompanha aqui e atualiza quando confirmar. */}
       <div>
-        <p className="text-xs text-text-dim mb-2 font-medium">Clientes Synk TV</p>
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-xs text-text-dim font-medium">Clientes Synk TV</p>
+          <button
+            onClick={sincronizarVencimentos}
+            disabled={sincronizandoVencimentos || !contasTv.length}
+            className="text-[11px] px-3 py-1.5 rounded-lg bg-accent/10 text-accent border border-accent/30 hover:bg-accent/20 transition-colors disabled:opacity-50"
+            title="Consulta o vencimento real direto no servidor Xtream de cada cliente e corrige no banco se tiver renovado"
+          >
+            {sincronizandoVencimentos ? "Sincronizando…" : "Sincronizar vencimentos com a lista"}
+          </button>
+        </div>
 
         {/* Cadastro manual: enquanto o app não está nas lojas, o cliente não
             se cadastra sozinho pelo app — o admin cadastra aqui com nome,
@@ -930,18 +981,36 @@ export default function AdminLicencasTvPage() {
                               className="text-[10px] px-1.5 py-1 rounded-lg bg-surface-2 text-text-dim border border-border">✕</button>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-2">
-                            {conta.link_pagamento ? (
-                              <a href={conta.link_pagamento} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline break-all">
-                                abrir link
-                              </a>
-                            ) : (
-                              <span className="text-text-dim text-xs">-</span>
-                            )}
-                            <button onClick={() => setEdicaoLink((m) => ({ ...m, [conta.id]: conta.link_pagamento || "" }))}
-                              className="text-[10px] text-text-dim hover:underline">
-                              editar
-                            </button>
+                          <div className="flex flex-col gap-1 min-w-[160px]">
+                            <div className="flex items-center gap-2">
+                              {conta.link_pagamento ? (
+                                <a href={conta.link_pagamento} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline break-all">
+                                  abrir link
+                                </a>
+                              ) : (
+                                <span className="text-text-dim text-xs">-</span>
+                              )}
+                              <button onClick={() => setEdicaoLink((m) => ({ ...m, [conta.id]: conta.link_pagamento || "" }))}
+                                className="text-[10px] text-text-dim hover:underline">
+                                editar
+                              </button>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                onClick={() => gerarCobranca(conta, "30")}
+                                disabled={gerandoCobrancaId === conta.id}
+                                className="text-[10px] px-2 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-50 whitespace-nowrap"
+                              >
+                                {gerandoCobrancaId === conta.id ? "..." : "Gerar 30d (R$25)"}
+                              </button>
+                              <button
+                                onClick={() => gerarCobranca(conta, "90")}
+                                disabled={gerandoCobrancaId === conta.id}
+                                className="text-[10px] px-2 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-50 whitespace-nowrap"
+                              >
+                                {gerandoCobrancaId === conta.id ? "..." : "Gerar 90d (R$75)"}
+                              </button>
+                            </div>
                           </div>
                         )}
                       </td>
