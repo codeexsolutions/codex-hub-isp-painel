@@ -839,6 +839,21 @@ export const Admin = {
     const json = await this._request(`/painel/admin/links-teste-iptv/${id}/padrao`, { method: "PATCH" });
     return extrairData(json);
   },
+  // Parceiro: gera um código de 4 caracteres (letra + 3 números) que o
+  // cliente usa ao criar conta synk-tv pra puxar esse link de teste em vez
+  // do padrão — cobrado por volume (valorMensal).
+  async definirParceiroLinkTeste(id, valorMensal) {
+    const json = await this._request(`/painel/admin/links-teste-iptv/${id}/parceiro`, { method: "PATCH", body: JSON.stringify({ valorMensal }) });
+    return extrairData(json);
+  },
+  async removerParceiroLinkTeste(id) {
+    const json = await this._request(`/painel/admin/links-teste-iptv/${id}/parceiro`, { method: "DELETE" });
+    return extrairData(json);
+  },
+  async definirStatusParceiroLinkTeste(id, status) {
+    const json = await this._request(`/painel/admin/links-teste-iptv/${id}/parceiro-status`, { method: "PATCH", body: JSON.stringify({ status }) });
+    return extrairData(json);
+  },
   async listarPlanos() {
     const json = await this._request("/painel/admin/planos");
     return extrairData(json) || [];

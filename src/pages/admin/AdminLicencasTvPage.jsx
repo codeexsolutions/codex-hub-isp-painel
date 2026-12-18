@@ -51,6 +51,8 @@ export default function AdminLicencasTvPage() {
   const [loadingLinksTeste, setLoadingLinksTeste] = useState(true);
   const [novoLinkTeste, setNovoLinkTeste] = useState({ rotulo: "", url: "" });
   const [criandoLinkTeste, setCriandoLinkTeste] = useState(false);
+  const [valorMensalEdicao, setValorMensalEdicao] = useState({});
+  const [salvandoParceiroId, setSalvandoParceiroId] = useState(null);
   const [definindoPadraoId, setDefinindoPadraoId] = useState(null);
 
   const [contasTv, setContasTv] = useState([]);
@@ -280,6 +282,52 @@ export default function AdminLicencasTvPage() {
       toast(err.message || "Erro ao definir padrão");
     } finally {
       setDefinindoPadraoId(null);
+    }
+  };
+
+  // Vira parceiro: gera um código de 4 caracteres (letra + 3 números, fácil
+  // de digitar no controle da TV) — quem criar conta com esse código usa
+  // esse link de teste em vez do padrão.
+  const tornarParceiro = async (link) => {
+    const valor = Number(valorMensalEdicao[link.id]);
+    if (!(valor > 0)) {
+      toast("Informe um valor mensal válido");
+      return;
+    }
+    setSalvandoParceiroId(link.id);
+    try {
+      await Admin.definirParceiroLinkTeste(link.id, valor);
+      setValorMensalEdicao((f) => ({ ...f, [link.id]: "" }));
+      await loadLinksTeste();
+      toast("Parceiro criado");
+    } catch (err) {
+      toast(err.message || "Erro ao criar parceiro");
+    } finally {
+      setSalvandoParceiroId(null);
+    }
+  };
+
+  const removerParceiro = async (link) => {
+    setSalvandoParceiroId(link.id);
+    try {
+      await Admin.removerParceiroLinkTeste(link.id);
+      await loadLinksTeste();
+    } catch (err) {
+      toast(err.message || "Erro ao remover parceiro");
+    } finally {
+      setSalvandoParceiroId(null);
+    }
+  };
+
+  const alternarStatusParceiro = async (link) => {
+    setSalvandoParceiroId(link.id);
+    try {
+      await Admin.definirStatusParceiroLinkTeste(link.id, link.status === "ativo" ? "inativo" : "ativo");
+      await loadLinksTeste();
+    } catch (err) {
+      toast(err.message || "Erro ao atualizar status");
+    } finally {
+      setSalvandoParceiroId(null);
     }
   };
 
@@ -647,26 +695,83 @@ export default function AdminLicencasTvPage() {
         </div>
 
         {!loadingLinksTeste && linksTeste.length > 0 && (
-          <div className="border-t border-border pt-4 space-y-2">
-            {linksTeste.map((link) => (
-              <div key={link.id} className="flex items-center justify-between gap-3 text-xs">
-                <div className="min-w-0">
-                  <span className="text-text">{link.rotulo}</span>
-                  <span className="text-text-dim ml-2 font-mono text-[10px] truncate">{link.url}</span>
+          <div className="border-t border-border pt-4 space-y-3">
+            {linksTeste.map((link) => {
+              const salvandoParceiro = salvandoParceiroId === link.id;
+              return (
+                <div key={link.id} className="space-y-2">
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <span className="text-text">{link.rotulo}</span>
+                      <span className="text-text-dim ml-2 font-mono text-[10px] truncate">{link.url}</span>
+                    </div>
+                    <button
+                      onClick={() => definirPadrao(link)}
+                      disabled={definindoPadraoId === link.id || link.padrao}
+                      className={`px-2.5 py-1 rounded-full border text-[10px] uppercase tracking-wide transition-colors disabled:opacity-50 whitespace-nowrap ${
+                        link.padrao
+                          ? "border-success/30 bg-success/10 text-success"
+                          : "border-border bg-surface-2 text-text-dim hover:bg-surface"
+                      }`}
+                    >
+                      {link.padrao ? "Em uso" : "Usar este"}
+                    </button>
+                  </div>
+
+                  {/* Parceiro: código de 4 caracteres (letra + 3 números) que o
+                      cliente usa na hora de criar conta, pra puxar esse link de
+                      teste em vez do padrão — e cobrar o parceiro por volume. */}
+                  <div className="flex items-center gap-2 pl-1 text-[11px]">
+                    {link.codigo_parceiro ? (
+                      <>
+                        <span className="text-text-dim">Parceiro:</span>
+                        <span className="font-mono tracking-wider text-accent">{link.codigo_parceiro}</span>
+                        <span className="text-text-dim">
+                          {link.valor_mensal != null ? `· ${brl(link.valor_mensal)}/mês` : ""}
+                        </span>
+                        <button
+                          onClick={() => alternarStatusParceiro(link)}
+                          disabled={salvandoParceiro}
+                          className={`px-2 py-0.5 rounded-full border uppercase tracking-wide transition-colors disabled:opacity-50 ${
+                            link.status === "ativo"
+                              ? "border-success/30 bg-success/10 text-success"
+                              : "border-border bg-surface-2 text-text-dim"
+                          }`}
+                        >
+                          {link.status === "ativo" ? "Ativo" : "Inativo"}
+                        </button>
+                        <button
+                          onClick={() => removerParceiro(link)}
+                          disabled={salvandoParceiro}
+                          className="text-danger/80 hover:text-danger disabled:opacity-50"
+                        >
+                          Remover parceiro
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={valorMensalEdicao[link.id] ?? ""}
+                          onChange={(e) => setValorMensalEdicao((f) => ({ ...f, [link.id]: e.target.value }))}
+                          placeholder="Valor mensal (R$)"
+                          className="w-32 px-2 py-1 rounded-lg bg-surface-2 border border-border text-text text-[11px]"
+                        />
+                        <button
+                          onClick={() => tornarParceiro(link)}
+                          disabled={salvandoParceiro}
+                          className="px-2.5 py-1 rounded-full border border-border bg-surface-2 text-text-dim hover:bg-surface uppercase tracking-wide transition-colors disabled:opacity-50"
+                        >
+                          {salvandoParceiro ? "Criando…" : "Tornar parceiro"}
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <button
-                  onClick={() => definirPadrao(link)}
-                  disabled={definindoPadraoId === link.id || link.padrao}
-                  className={`px-2.5 py-1 rounded-full border text-[10px] uppercase tracking-wide transition-colors disabled:opacity-50 whitespace-nowrap ${
-                    link.padrao
-                      ? "border-success/30 bg-success/10 text-success"
-                      : "border-border bg-surface-2 text-text-dim hover:bg-surface"
-                  }`}
-                >
-                  {link.padrao ? "Em uso" : "Usar este"}
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
