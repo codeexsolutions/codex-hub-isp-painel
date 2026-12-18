@@ -27,6 +27,7 @@ import LandingPageTab from "./pages/LandingPageTab";
 import AdminApp from "./AdminApp";
 import ParceiroApp from "./ParceiroApp";
 import RevendedorApp from "./RevendedorApp";
+import SynkTvApp from "./SynkTvApp";
 import { useDocumentTitle } from "./hooks/useDocumentTitle";
 
 export default function App() {
@@ -40,6 +41,9 @@ export default function App() {
 }
 
 function AppRoteado() {
+  if (typeof window !== "undefined" && window.location.pathname.startsWith("/synk-tv")) {
+    return <SynkTvApp />;
+  }
   if (typeof window !== "undefined" && window.location.pathname.startsWith("/admin")) {
     return <AdminApp />;
   }

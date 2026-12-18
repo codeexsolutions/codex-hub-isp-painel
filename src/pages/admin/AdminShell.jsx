@@ -1,5 +1,4 @@
 import PainelShell from "../../components/PainelShell";
-import { NotificacoesSynkTv } from "../../services/store";
 
 const ABAS = [
   { key: "onboarding", label: "Onboarding rápido" },
@@ -12,13 +11,12 @@ const ABAS = [
   { key: "notificacoes", label: "Notificações" },
   { key: "planos", label: "Planos" },
   { key: "iptv", label: "IPTV" },
-  { key: "licencas-tv", label: "Licenças TV" },
   { key: "servidores-parceiros", label: "Servidores Parceiros" },
 ];
 
 export default function AdminShell({ aba, onAbaChange, onLogout, children }) {
   return (
-    <PainelShell marca="Admin" abas={ABAS} aba={aba} onAbaChange={onAbaChange} onLogout={onLogout} notificationStore={NotificacoesSynkTv}>
+    <PainelShell marca="Admin" abas={ABAS} aba={aba} onAbaChange={onAbaChange} onLogout={onLogout}>
       {children}
     </PainelShell>
   );
