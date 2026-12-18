@@ -41,7 +41,7 @@ export default function App() {
 }
 
 function AppRoteado() {
-  if (typeof window !== "undefined" && window.location.pathname.startsWith("/synk-tv")) {
+  if (typeof window !== "undefined" && window.location.pathname.startsWith("/painel-synk-tv")) {
     return <SynkTvApp />;
   }
   if (typeof window !== "undefined" && window.location.pathname.startsWith("/admin")) {
