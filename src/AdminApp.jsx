@@ -14,8 +14,6 @@ import AdminParceirosPage from "./pages/admin/AdminParceirosPage";
 import AdminFaturamentoPage from "./pages/admin/AdminFaturamentoPage";
 import AdminNotificacoesPage from "./pages/admin/AdminNotificacoesPage";
 import AdminPlanosPage from "./pages/admin/AdminPlanosPage";
-import AdminIptvPage from "./pages/admin/AdminIptvPage";
-import AdminServidoresParceirosPage from "./pages/admin/AdminServidoresParceirosPage";
 
 export default function AdminApp() {
   const [logado, setLogado] = useState(() => !!Admin.atual());
@@ -47,8 +45,6 @@ export default function AdminApp() {
           {aba === "faturamento" && <AdminFaturamentoPage />}
           {aba === "notificacoes" && <AdminNotificacoesPage />}
           {aba === "planos" && <AdminPlanosPage />}
-          {aba === "iptv" && <AdminIptvPage />}
-          {aba === "servidores-parceiros" && <AdminServidoresParceirosPage />}
         </AdminShell>
       ) : (
         <AdminLoginPage

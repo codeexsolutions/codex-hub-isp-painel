@@ -10,8 +10,6 @@ const ABAS = [
   { key: "faturamento", label: "Faturamento" },
   { key: "notificacoes", label: "Notificações" },
   { key: "planos", label: "Planos" },
-  { key: "iptv", label: "IPTV" },
-  { key: "servidores-parceiros", label: "Servidores Parceiros" },
 ];
 
 export default function AdminShell({ aba, onAbaChange, onLogout, children }) {
